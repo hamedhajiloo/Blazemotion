@@ -1,0 +1,106 @@
+@page "/compositions/title-card"
+@rendermode InteractiveServer
+
+<PageTitle>Title Card - Blazemotion Demo</PageTitle>
+
+<div class="container-fluid">
+    <div class="row">
+        <div class="col-lg-8">
+            <div class="card">
+                <div class="card-header">
+                    <h3 class="mb-0">Title Card Animation</h3>
+                    <small class="text-muted">Simple fade-in animation with text transitions</small>
+                </div>
+                <div class="card-body p-0">
+                    <Player CompositionName="TitleCard" 
+                           Width="1280" 
+                           Height="720" 
+                           Fps="30" 
+                           DurationInFrames="180"
+                           ShowControls="true"
+                           ShowResolutionSelector="true">
+                        <CompositionContent>
+                            <TitleCardComposition />
+                        </CompositionContent>
+                    </Player>
+                </div>
+            </div>
+        </div>
+        
+        <div class="col-lg-4">
+            <div class="card">
+                <div class="card-header">
+                    <h5 class="mb-0">Code</h5>
+                </div>
+                <div class="card-body">
+                    <pre><code class="language-razor">@@using Blazemotion.Components
+@@using Blazemotion.Timeline
+
+&lt;Composition Name="TitleCard" 
+             Width="1280" 
+             Height="720" 
+             Fps="30" 
+             DurationInFrames="180"&gt;
+    &lt;Sequence From="0" DurationInFrames="60"&gt;
+        &lt;div style="@@GetFadeInStyle()"&gt;
+            &lt;h1&gt;Welcome to Blazemotion&lt;/h1&gt;
+        &lt;/div&gt;
+    &lt;/Sequence&gt;
+    
+    &lt;Sequence From="60" DurationInFrames="60"&gt;
+        &lt;div style="@@GetSlideInStyle()"&gt;
+            &lt;p&gt;Create videos with Blazor&lt;/p&gt;
+        &lt;/div&gt;
+    &lt;/Sequence&gt;
+&lt;/Composition&gt;
+
+@@code {
+    @@functions {
+        string GetFadeInStyle() {
+            var opacity = Interpolate.Value(
+                LocalFrame, 0, 30, 0.0, 1.0,
+                Easing.EaseInOutCubic);
+            return $"opacity: {opacity};";
+        }
+    }
+}</code></pre>
+                </div>
+            </div>
+            
+            <div class="card mt-3">
+                <div class="card-header">
+                    <h6 class="mb-0">Techniques Demonstrated</h6>
+                </div>
+                <div class="card-body">
+                    <ul class="list-unstyled">
+                        <li>✓ <strong>Sequences:</strong> Timing control</li>
+                        <li>✓ <strong>Interpolation:</strong> Opacity transitions</li>
+                        <li>✓ <strong>Easing:</strong> Smooth animations</li>
+                        <li>✓ <strong>Frame Context:</strong> Timeline awareness</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@* The actual composition component *@
+<div style="display: none;">
+    <Composition Name="TitleCard" 
+                 Width="1280" 
+                 Height="720" 
+                 Fps="30" 
+                 DurationInFrames="180"
+                 Background="#1a1a2e">
+        <TitleCardComposition />
+    </Composition>
+</div>
+
+@code {
+    
+}
+
+@* Title Card Composition Component *@
+<div style="display: none;">
+    @* This will be rendered by the player above *@
+</div>

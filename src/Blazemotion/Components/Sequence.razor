@@ -1,0 +1,141 @@
+@using Blazemotion.Timeline
+
+<div class="blazemotion-sequence" style="@GetSequenceStyle()">
+    @if (ShouldRender())
+    {
+        @ChildContent
+    }
+</div>
+
+@code {
+    /// <summary>
+    /// The frame at which this sequence starts.
+    /// </summary>
+    [Parameter]
+    public int From { get; set; } = 0;
+
+    /// <summary>
+    /// The duration of this sequence in frames.
+    /// </summary>
+    [Parameter]
+    public int DurationInFrames { get; set; } = 30;
+
+    /// <summary>
+    /// The frame at which this sequence ends (alternative to DurationInFrames).
+    /// If set, this takes precedence over DurationInFrames.
+    /// </summary>
+    [Parameter]
+    public int? To { get; set; }
+
+    /// <summary>
+    /// The layout style for the sequence container.
+    /// </summary>
+    [Parameter]
+    public string Layout { get; set; } = "absolute";
+
+    /// <summary>
+    /// Additional CSS styles for the sequence.
+    /// </summary>
+    [Parameter]
+    public string? Style { get; set; }
+
+    /// <summary>
+    /// The child content of the sequence.
+    /// </summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>
+    /// The frame context from the parent composition.
+    /// </summary>
+    [CascadingParameter(Name = "FrameContext")]
+    public IFrameContext? FrameContext { get; set; }
+
+    /// <summary>
+    /// The video configuration from the parent composition.
+    /// </summary>
+    [CascadingParameter(Name = "VideoConfig")]
+    public VideoConfig? VideoConfig { get; set; }
+
+    /// <summary>
+    /// Gets the actual end frame of the sequence.
+    /// </summary>
+    public int EndFrame => To ?? (From + DurationInFrames - 1);
+
+    /// <summary>
+    /// Gets the local frame number within this sequence (0-based).
+    /// </summary>
+    public int LocalFrame => Math.Max(0, (FrameContext?.CurrentFrame ?? 0) - From);
+
+    /// <summary>
+    /// Gets the progress of the sequence (0.0 to 1.0).
+    /// </summary>
+    public double Progress
+    {
+        get
+        {
+            var totalFrames = EndFrame - From + 1;
+            if (totalFrames <= 0) return 0.0;
+            return Math.Clamp((double)LocalFrame / totalFrames, 0.0, 1.0);
+        }
+    }
+
+    /// <summary>
+    /// Determines if this sequence should render based on the current frame.
+    /// </summary>
+    /// <returns>True if the sequence should render, false otherwise.</returns>
+    protected new bool ShouldRender()
+    {
+        if (FrameContext == null) return false;
+        
+        var currentFrame = FrameContext.CurrentFrame;
+        return currentFrame >= From && currentFrame <= EndFrame;
+    }
+
+    /// <summary>
+    /// Gets the CSS style for the sequence container.
+    /// </summary>
+    /// <returns>The CSS style string.</returns>
+    protected string GetSequenceStyle()
+    {
+        var baseStyle = $"position: {Layout};";
+        
+        if (Layout == "absolute")
+        {
+            baseStyle += " top: 0; left: 0; width: 100%; height: 100%;";
+        }
+
+        if (!string.IsNullOrWhiteSpace(Style))
+        {
+            baseStyle += " " + Style;
+        }
+
+        return baseStyle;
+    }
+
+    /// <summary>
+    /// Checks if the sequence is currently active (within its time range).
+    /// </summary>
+    /// <returns>True if the sequence is active, false otherwise.</returns>
+    public bool IsActive() => ShouldRender();
+
+    /// <summary>
+    /// Gets the remaining frames in the sequence.
+    /// </summary>
+    /// <returns>The number of frames remaining.</returns>
+    public int GetRemainingFrames()
+    {
+        if (FrameContext == null) return 0;
+        return Math.Max(0, EndFrame - FrameContext.CurrentFrame + 1);
+    }
+
+    /// <summary>
+    /// Gets the elapsed frames in the sequence.
+    /// </summary>
+    /// <returns>The number of frames that have elapsed.</returns>
+    public int GetElapsedFrames()
+    {
+        if (FrameContext == null) return 0;
+        return Math.Max(0, FrameContext.CurrentFrame - From + 1);
+    }
+}

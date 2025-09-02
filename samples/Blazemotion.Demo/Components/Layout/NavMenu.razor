@@ -1,0 +1,58 @@
+﻿<div class="top-row ps-3 navbar navbar-dark">
+    <div class="container-fluid">
+        <a class="navbar-brand" href="">🎬 Blazemotion</a>
+    </div>
+</div>
+
+<input type="checkbox" title="Navigation menu" class="navbar-toggler" />
+
+<div class="nav-scrollable" onclick="document.querySelector('.navbar-toggler').click()">
+    <nav class="nav flex-column">
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="" Match="NavLinkMatch.All">
+                <span class="bi bi-house-door-fill-nav-menu" aria-hidden="true"></span> Home
+            </NavLink>
+        </div>
+
+        <div class="nav-item px-3">
+            <span class="nav-link text-muted small">Compositions</span>
+        </div>
+
+        <div class="nav-item px-3 ps-4">
+            <NavLink class="nav-link" href="compositions/title-card">
+                🎬 Title Card
+            </NavLink>
+        </div>
+
+        <div class="nav-item px-3 ps-4">
+            <NavLink class="nav-link" href="compositions/kinetic-text">
+                ✨ Kinetic Typography
+            </NavLink>
+        </div>
+
+        <div class="nav-item px-3 ps-4">
+            <NavLink class="nav-link" href="compositions/data-viz">
+                📊 Data Visualization
+            </NavLink>
+        </div>
+
+        <div class="nav-item px-3 ps-4">
+            <NavLink class="nav-link" href="compositions/assets">
+                🖼️ Asset Showcase
+            </NavLink>
+        </div>
+
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="counter">
+                <span class="bi bi-plus-square-fill-nav-menu" aria-hidden="true"></span> Counter
+            </NavLink>
+        </div>
+
+        <div class="nav-item px-3">
+            <NavLink class="nav-link" href="weather">
+                <span class="bi bi-list-nested-nav-menu" aria-hidden="true"></span> Weather
+            </NavLink>
+        </div>
+    </nav>
+</div>
+

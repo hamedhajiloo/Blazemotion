@@ -1,0 +1,317 @@
+/* Blazemotion CSS Styles */
+
+.blazemotion-composition {
+    position: relative;
+    overflow: hidden;
+    background: #000;
+}
+
+.blazemotion-sequence {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+}
+
+/* Player Styles */
+.blazemotion-player {
+    display: flex;
+    flex-direction: column;
+    background: #000;
+    border-radius: 8px;
+    overflow: hidden;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    max-width: 100%;
+}
+
+.blazemotion-player-viewport {
+    position: relative;
+    overflow: hidden;
+    background: #000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.blazemotion-player-controls {
+    padding: 16px;
+    background: linear-gradient(135deg, #1a1a1a 0%, #2a2a2a 100%);
+    color: white;
+    border-top: 1px solid #333;
+}
+
+.blazemotion-player-buttons {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+.blazemotion-btn {
+    padding: 8px 12px;
+    background: #333;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 16px;
+    transition: all 0.2s ease;
+    min-width: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+.blazemotion-btn:hover {
+    background: #444;
+    transform: translateY(-1px);
+}
+
+.blazemotion-btn:active {
+    transform: translateY(0);
+}
+
+.blazemotion-btn-primary {
+    background: #0078d4;
+}
+
+.blazemotion-btn-primary:hover {
+    background: #106ebe;
+}
+
+.blazemotion-player-timeline {
+    margin: 12px 0;
+}
+
+.blazemotion-scrubber {
+    width: 100%;
+    height: 6px;
+    background: #333;
+    border-radius: 3px;
+    outline: none;
+    cursor: pointer;
+    appearance: none;
+    -webkit-appearance: none;
+}
+
+.blazemotion-scrubber::-webkit-slider-thumb {
+    appearance: none;
+    -webkit-appearance: none;
+    width: 16px;
+    height: 16px;
+    background: #0078d4;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.blazemotion-scrubber::-webkit-slider-thumb:hover {
+    background: #106ebe;
+    transform: scale(1.1);
+}
+
+.blazemotion-scrubber::-moz-range-thumb {
+    width: 16px;
+    height: 16px;
+    background: #0078d4;
+    border: none;
+    border-radius: 50%;
+    cursor: pointer;
+    transition: all 0.2s ease;
+}
+
+.blazemotion-scrubber::-moz-range-thumb:hover {
+    background: #106ebe;
+    transform: scale(1.1);
+}
+
+.blazemotion-player-info {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin: 8px 0;
+    font-family: 'Consolas', 'Monaco', monospace;
+    font-size: 14px;
+}
+
+.blazemotion-frame-display {
+    color: #ccc;
+}
+
+.blazemotion-time-display {
+    color: #0078d4;
+}
+
+.blazemotion-player-options {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 12px;
+    flex-wrap: wrap;
+}
+
+.blazemotion-player-options label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 14px;
+    color: #ccc;
+}
+
+.blazemotion-select {
+    padding: 4px 8px;
+    background: #333;
+    color: white;
+    border: 1px solid #555;
+    border-radius: 4px;
+    font-size: 14px;
+    cursor: pointer;
+    outline: none;
+}
+
+.blazemotion-select:focus {
+    border-color: #0078d4;
+    box-shadow: 0 0 0 2px rgba(0, 120, 212, 0.2);
+}
+
+.blazemotion-player-options input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+    cursor: pointer;
+    accent-color: #0078d4;
+}
+
+/* Asset Styles */
+.blazemotion-asset {
+    display: block;
+    max-width: 100%;
+    height: auto;
+}
+
+.blazemotion-asset-loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #1a1a1a;
+    color: #666;
+    font-size: 14px;
+}
+
+.blazemotion-asset-error {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #2a1a1a;
+    color: #ff6b6b;
+    font-size: 14px;
+}
+
+/* Animation Utilities */
+.blazemotion-fade-in {
+    opacity: 0;
+    animation: blazemotion-fadeIn 0.3s ease forwards;
+}
+
+.blazemotion-fade-out {
+    opacity: 1;
+    animation: blazemotion-fadeOut 0.3s ease forwards;
+}
+
+.blazemotion-slide-in-left {
+    transform: translateX(-100%);
+    animation: blazemotion-slideInLeft 0.5s ease forwards;
+}
+
+.blazemotion-slide-in-right {
+    transform: translateX(100%);
+    animation: blazemotion-slideInRight 0.5s ease forwards;
+}
+
+.blazemotion-scale-in {
+    transform: scale(0);
+    animation: blazemotion-scaleIn 0.4s ease forwards;
+}
+
+/* Keyframes */
+@keyframes blazemotion-fadeIn {
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes blazemotion-fadeOut {
+    to {
+        opacity: 0;
+    }
+}
+
+@keyframes blazemotion-slideInLeft {
+    to {
+        transform: translateX(0);
+    }
+}
+
+@keyframes blazemotion-slideInRight {
+    to {
+        transform: translateX(0);
+    }
+}
+
+@keyframes blazemotion-scaleIn {
+    to {
+        transform: scale(1);
+    }
+}
+
+/* Responsive Design */
+@media (max-width: 768px) {
+    .blazemotion-player-controls {
+        padding: 12px;
+    }
+
+    .blazemotion-player-options {
+        gap: 12px;
+    }
+
+    .blazemotion-player-options label {
+        font-size: 13px;
+    }
+
+    .blazemotion-btn {
+        padding: 6px 10px;
+        font-size: 14px;
+        min-width: 36px;
+    }
+}
+
+/* Dark Theme */
+.blazemotion-dark {
+    --blazemotion-bg-primary: #1a1a1a;
+    --blazemotion-bg-secondary: #2a2a2a;
+    --blazemotion-bg-tertiary: #333;
+    --blazemotion-text-primary: #fff;
+    --blazemotion-text-secondary: #ccc;
+    --blazemotion-accent: #0078d4;
+    --blazemotion-accent-hover: #106ebe;
+    --blazemotion-border: #555;
+}
+
+/* Light Theme */
+.blazemotion-light {
+    --blazemotion-bg-primary: #fff;
+    --blazemotion-bg-secondary: #f5f5f5;
+    --blazemotion-bg-tertiary: #e0e0e0;
+    --blazemotion-text-primary: #000;
+    --blazemotion-text-secondary: #666;
+    --blazemotion-accent: #0078d4;
+    --blazemotion-accent-hover: #106ebe;
+    --blazemotion-border: #ccc;
+}
+
+/* Print Styles */
+@media print {
+    .blazemotion-player-controls {
+        display: none;
+    }
+}

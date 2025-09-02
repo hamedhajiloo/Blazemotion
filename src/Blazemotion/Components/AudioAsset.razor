@@ -1,0 +1,194 @@
+@using Blazemotion.Timeline
+@using Microsoft.JSInterop
+@implements IAsyncDisposable
+@inject IJSRuntime JSRuntime
+
+<audio @ref="audioElement"
+       src="@Src"
+       style="display: none;"
+       @onloadeddata="OnAudioLoaded"
+       @onerror="OnAudioError">
+</audio>
+
+@code {
+    private ElementReference audioElement;
+    private bool _isLoaded = false;
+    private double _duration = 0;
+
+    /// <summary>
+    /// The source URL of the audio.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public string Src { get; set; } = string.Empty;
+
+    /// <summary>
+    /// The frame at which the audio starts playing.
+    /// </summary>
+    [Parameter]
+    public int StartFrom { get; set; } = 0;
+
+    /// <summary>
+    /// The frame at which the audio ends.
+    /// </summary>
+    [Parameter]
+    public int? EndAt { get; set; }
+
+    /// <summary>
+    /// The volume of the audio (0.0 to 1.0).
+    /// </summary>
+    [Parameter]
+    public double Volume { get; set; } = 1.0;
+
+    /// <summary>
+    /// Whether the audio should be muted.
+    /// </summary>
+    [Parameter]
+    public bool Muted { get; set; } = false;
+
+    /// <summary>
+    /// Whether the audio should loop.
+    /// </summary>
+    [Parameter]
+    public bool Loop { get; set; } = false;
+
+    /// <summary>
+    /// The playback rate of the audio.
+    /// </summary>
+    [Parameter]
+    public double PlaybackRate { get; set; } = 1.0;
+
+    /// <summary>
+    /// Whether the audio should be preloaded.
+    /// </summary>
+    [Parameter]
+    public bool Preload { get; set; } = true;
+
+    /// <summary>
+    /// Event callback for when the audio loads successfully.
+    /// </summary>
+    [Parameter]
+    public EventCallback OnLoad { get; set; }
+
+    /// <summary>
+    /// Event callback for when the audio fails to load.
+    /// </summary>
+    [Parameter]
+    public EventCallback OnError { get; set; }
+
+    /// <summary>
+    /// The frame context from the parent composition.
+    /// </summary>
+    [CascadingParameter(Name = "FrameContext")]
+    public IFrameContext? FrameContext { get; set; }
+
+    /// <summary>
+    /// The video configuration from the parent composition.
+    /// </summary>
+    [CascadingParameter(Name = "VideoConfig")]
+    public VideoConfig? VideoConfig { get; set; }
+
+    /// <summary>
+    /// Whether the audio has loaded successfully.
+    /// </summary>
+    public bool IsLoaded => _isLoaded;
+
+    /// <summary>
+    /// The duration of the audio in seconds.
+    /// </summary>
+    public double Duration => _duration;
+
+    protected override void OnInitialized()
+    {
+        if (FrameContext != null)
+        {
+            FrameContext.FrameChanged += OnFrameChanged;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && _isLoaded)
+        {
+            await UpdateAudioTime();
+        }
+    }
+
+    private async void OnFrameChanged(object? sender, FrameChangedEventArgs e)
+    {
+        if (_isLoaded)
+        {
+            await InvokeAsync(UpdateAudioTime);
+        }
+    }
+
+    private async Task UpdateAudioTime()
+    {
+        if (!_isLoaded || FrameContext == null || VideoConfig == null) return;
+
+        try
+        {
+            var currentFrame = FrameContext.CurrentFrame;
+            var localFrame = Math.Max(0, currentFrame - StartFrom);
+            var endFrame = EndAt ?? (StartFrom + (int)(_duration * VideoConfig.Fps));
+            
+            // Check if audio should be playing
+            if (currentFrame < StartFrom || currentFrame > endFrame)
+            {
+                await JSRuntime.InvokeVoidAsync("blazemotion.pauseAudio", audioElement);
+                return;
+            }
+
+            // Calculate the audio time based on the local frame
+            var audioTime = (double)localFrame / VideoConfig.Fps;
+            
+            // Ensure we don't seek beyond the audio duration
+            audioTime = Math.Min(audioTime, _duration);
+            
+            await JSRuntime.InvokeVoidAsync("blazemotion.setAudioTime", audioElement, audioTime);
+            await JSRuntime.InvokeVoidAsync("blazemotion.setAudioVolume", audioElement, Muted ? 0 : Volume);
+        }
+        catch (Exception)
+        {
+            // Ignore JS interop errors during disposal
+        }
+    }
+
+    private async Task OnAudioLoaded()
+    {
+        try
+        {
+            _duration = await JSRuntime.InvokeAsync<double>("blazemotion.getAudioDuration", audioElement);
+            _isLoaded = true;
+            
+            if (OnLoad.HasDelegate)
+            {
+                await OnLoad.InvokeAsync();
+            }
+
+            await UpdateAudioTime();
+        }
+        catch (Exception)
+        {
+            // Handle JS interop errors gracefully
+        }
+    }
+
+    private async Task OnAudioError()
+    {
+        _isLoaded = false;
+        
+        if (OnError.HasDelegate)
+        {
+            await OnError.InvokeAsync();
+        }
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        if (FrameContext != null)
+        {
+            FrameContext.FrameChanged -= OnFrameChanged;
+        }
+        return ValueTask.CompletedTask;
+    }
+}

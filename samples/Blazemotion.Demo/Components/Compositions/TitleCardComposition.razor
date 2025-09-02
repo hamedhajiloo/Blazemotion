@@ -1,0 +1,136 @@
+@using Blazemotion.Timeline
+
+<Sequence From="0" DurationInFrames="60">
+    <div style="@GetTitleStyle()" class="title-container">
+        <h1 class="main-title">Welcome to Blazemotion</h1>
+    </div>
+</Sequence>
+
+<Sequence From="40" DurationInFrames="80">
+    <div style="@GetSubtitleStyle()" class="subtitle-container">
+        <p class="subtitle-text">Create stunning videos with Blazor</p>
+    </div>
+</Sequence>
+
+<Sequence From="100" DurationInFrames="80">
+    <div style="@GetCtaStyle()" class="cta-container">
+        <div class="cta-box">
+            <span class="cta-text">Get Started Today</span>
+        </div>
+    </div>
+</Sequence>
+
+<style>
+    .title-container {
+        position: absolute;
+        top: 30%;
+        left: 50%;
+        transform: translateX(-50%);
+        text-align: center;
+        width: 100%;
+    }
+    
+    .main-title {
+        font-size: 4rem;
+        font-weight: 700;
+        color: #ffffff;
+        text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.5);
+        margin: 0;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    
+    .subtitle-container {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translateX(-50%);
+        text-align: center;
+        width: 100%;
+    }
+    
+    .subtitle-text {
+        font-size: 2rem;
+        color: #64b5f6;
+        margin: 0;
+        font-weight: 300;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+    
+    .cta-container {
+        position: absolute;
+        bottom: 25%;
+        left: 50%;
+        transform: translateX(-50%);
+        text-align: center;
+    }
+    
+    .cta-box {
+        background: linear-gradient(45deg, #2196f3, #21cbf3);
+        padding: 1rem 2rem;
+        border-radius: 30px;
+        box-shadow: 0 8px 32px rgba(33, 150, 243, 0.3);
+    }
+    
+    .cta-text {
+        color: white;
+        font-size: 1.5rem;
+        font-weight: 600;
+        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    }
+</style>
+
+@code {
+    [CascadingParameter(Name = "FrameContext")]
+    public IFrameContext? FrameContext { get; set; }
+
+    private string GetTitleStyle()
+    {
+        if (FrameContext == null) return "opacity: 0;";
+        
+        var localFrame = Math.Max(0, FrameContext.CurrentFrame - 0);
+        var opacity = Interpolate.Value(localFrame, 0, 30, 0.0, 1.0, Easing.EaseOutCubic);
+        var scale = Interpolate.Value(localFrame, 0, 30, 0.8, 1.0, EaseOutBack);
+        
+        return $"opacity: {opacity:F3}; transform: translateX(-50%) scale({scale:F3});";
+    }
+    
+    private string GetSubtitleStyle()
+    {
+        if (FrameContext == null) return "opacity: 0;";
+        
+        var localFrame = Math.Max(0, FrameContext.CurrentFrame - 40);
+        var opacity = Interpolate.Value(localFrame, 0, 20, 0.0, 1.0, Easing.EaseOutQuad);
+        var translateY = Interpolate.Value(localFrame, 0, 20, 30, 0, Easing.EaseOutQuad);
+        
+        return $"opacity: {opacity:F3}; transform: translateX(-50%) translateY({translateY:F1}px);";
+    }
+    
+    private string GetCtaStyle()
+    {
+        if (FrameContext == null) return "opacity: 0;";
+        
+        var localFrame = Math.Max(0, FrameContext.CurrentFrame - 100);
+        var opacity = Interpolate.Value(localFrame, 0, 30, 0.0, 1.0, Easing.EaseOutCubic);
+        var scale = Interpolate.Value(localFrame, 0, 30, 0.5, 1.0, EaseOutBack);
+        
+        // Add a subtle bounce effect
+        var bounceScale = 1.0;
+        if (localFrame > 30)
+        {
+            var bounceFrame = localFrame - 30;
+            bounceScale = 1.0 + Math.Sin(bounceFrame * 0.2) * 0.02;
+        }
+        
+        var finalScale = scale * bounceScale;
+        
+        return $"opacity: {opacity:F3}; transform: translateX(-50%) scale({finalScale:F3});";
+    }
+    
+    // Custom easing function for back effect
+    private static double EaseOutBack(double t)
+    {
+        const double c1 = 1.70158;
+        const double c3 = c1 + 1;
+        return 1 + c3 * Math.Pow(t - 1, 3) + c1 * Math.Pow(t - 1, 2);
+    }
+}

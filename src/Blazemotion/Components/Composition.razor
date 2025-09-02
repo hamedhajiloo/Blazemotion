@@ -1,0 +1,148 @@
+@using Blazemotion.Timeline
+@using Blazemotion.Internals
+@using Microsoft.Extensions.DependencyInjection
+@implements IDisposable
+@inject IServiceProvider ServiceProvider
+
+<CascadingValue Value="FrameContext" Name="FrameContext">
+    <CascadingValue Value="VideoConfig" Name="VideoConfig">
+        <div class="blazemotion-composition" 
+             style="width: @(VideoConfig.Width)px; height: @(VideoConfig.Height)px; position: relative; overflow: hidden; background: @Background;">
+            @if (ChildContent != null)
+            {
+                @ChildContent
+            }
+        </div>
+    </CascadingValue>
+</CascadingValue>
+
+@code {
+    /// <summary>
+    /// The name of the composition.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public string Name { get; set; } = string.Empty;
+
+    /// <summary>
+    /// The width of the composition in pixels.
+    /// </summary>
+    [Parameter]
+    public int Width { get; set; } = 1920;
+
+    /// <summary>
+    /// The height of the composition in pixels.
+    /// </summary>
+    [Parameter]
+    public int Height { get; set; } = 1080;
+
+    /// <summary>
+    /// The frames per second of the composition.
+    /// </summary>
+    [Parameter]
+    public int Fps { get; set; } = 30;
+
+    /// <summary>
+    /// The duration of the composition in frames.
+    /// </summary>
+    [Parameter]
+    public int DurationInFrames { get; set; } = 30;
+
+    /// <summary>
+    /// The background color of the composition.
+    /// </summary>
+    [Parameter]
+    public string Background { get; set; } = "#000000";
+
+    /// <summary>
+    /// Default properties for the composition.
+    /// </summary>
+    [Parameter]
+    public object? DefaultProps { get; set; }
+
+    /// <summary>
+    /// The child content of the composition.
+    /// </summary>
+    [Parameter]
+    public RenderFragment? ChildContent { get; set; }
+
+    /// <summary>
+    /// The frame context for this composition.
+    /// </summary>
+    public IFrameContext FrameContext { get; private set; } = new FrameContext();
+
+    /// <summary>
+    /// The video configuration for this composition.
+    /// </summary>
+    public VideoConfig VideoConfig { get; private set; } = new(1920, 1080, 30, 30);
+
+    /// <summary>
+    /// Event triggered when the composition is rendered.
+    /// </summary>
+    [Parameter]
+    public EventCallback<CompositionRenderEventArgs> OnRender { get; set; }
+
+    protected override void OnParametersSet()
+    {
+        VideoConfig = new VideoConfig(Width, Height, Fps, DurationInFrames);
+        FrameContext.SetVideoConfig(VideoConfig);
+
+        // Register this composition if we have a registry service
+        try
+        {
+            var registry = ServiceProvider.GetService<ICompositionRegistry>();
+            registry?.RegisterComposition(this);
+        }
+        catch
+        {
+            // Registry service not available, which is fine
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (OnRender.HasDelegate)
+        {
+            var args = new CompositionRenderEventArgs(Name, FrameContext.CurrentFrame, VideoConfig);
+            await OnRender.InvokeAsync(args);
+        }
+    }
+
+    /// <summary>
+    /// Sets the current frame for this composition.
+    /// </summary>
+    /// <param name="frame">The frame to set.</param>
+    public void SetFrame(int frame)
+    {
+        FrameContext.SetFrame(frame);
+        StateHasChanged();
+    }
+
+    /// <summary>
+    /// Gets the current frame of this composition.
+    /// </summary>
+    public int GetCurrentFrame() => FrameContext.CurrentFrame;
+
+    /// <summary>
+    /// Gets the total duration in frames.
+    /// </summary>
+    public int GetDurationInFrames() => VideoConfig.DurationInFrames;
+
+    /// <summary>
+    /// Gets the total duration as a TimeSpan.
+    /// </summary>
+    public TimeSpan GetDuration() => VideoConfig.Duration;
+
+    public void Dispose()
+    {
+        // Unregister from registry if available
+        try
+        {
+            var registry = ServiceProvider.GetService<ICompositionRegistry>();
+            registry?.UnregisterComposition(this);
+        }
+        catch
+        {
+            // Registry service not available, which is fine
+        }
+    }
+}

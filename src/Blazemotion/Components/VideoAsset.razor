@@ -1,0 +1,255 @@
+@using Blazemotion.Timeline
+@using Microsoft.JSInterop
+@implements IAsyncDisposable
+@inject IJSRuntime JSRuntime
+
+<video @ref="videoElement"
+       src="@Src"
+       style="@GetVideoStyle()"
+       muted="@Muted"
+       @onloadeddata="OnVideoLoaded"
+       @onerror="OnVideoError"
+       @ontimeupdate="OnTimeUpdate">
+</video>
+
+@code {
+    private ElementReference videoElement;
+    private bool _isLoaded = false;
+    private double _duration = 0;
+
+    /// <summary>
+    /// The source URL of the video.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public string Src { get; set; } = string.Empty;
+
+    /// <summary>
+    /// The frame at which the video starts playing.
+    /// </summary>
+    [Parameter]
+    public int StartFrom { get; set; } = 0;
+
+    /// <summary>
+    /// The frame at which the video ends.
+    /// </summary>
+    [Parameter]
+    public int? EndAt { get; set; }
+
+    /// <summary>
+    /// The width of the video. If not specified, uses natural width.
+    /// </summary>
+    [Parameter]
+    public int? Width { get; set; }
+
+    /// <summary>
+    /// The height of the video. If not specified, uses natural height.
+    /// </summary>
+    [Parameter]
+    public int? Height { get; set; }
+
+    /// <summary>
+    /// How the video should fit within its container.
+    /// </summary>
+    [Parameter]
+    public string ObjectFit { get; set; } = "contain";
+
+    /// <summary>
+    /// The position of the video within its container.
+    /// </summary>
+    [Parameter]
+    public string ObjectPosition { get; set; } = "center";
+
+    /// <summary>
+    /// The volume of the video (0.0 to 1.0).
+    /// </summary>
+    [Parameter]
+    public double Volume { get; set; } = 1.0;
+
+    /// <summary>
+    /// Whether the video should be muted.
+    /// </summary>
+    [Parameter]
+    public bool Muted { get; set; } = false;
+
+    /// <summary>
+    /// Whether the video should loop.
+    /// </summary>
+    [Parameter]
+    public bool Loop { get; set; } = false;
+
+    /// <summary>
+    /// The playback rate of the video.
+    /// </summary>
+    [Parameter]
+    public double PlaybackRate { get; set; } = 1.0;
+
+    /// <summary>
+    /// Additional CSS styles.
+    /// </summary>
+    [Parameter]
+    public string? Style { get; set; }
+
+    /// <summary>
+    /// CSS class names.
+    /// </summary>
+    [Parameter]
+    public string? Class { get; set; }
+
+    /// <summary>
+    /// Whether the video should be preloaded.
+    /// </summary>
+    [Parameter]
+    public bool Preload { get; set; } = true;
+
+    /// <summary>
+    /// Event callback for when the video loads successfully.
+    /// </summary>
+    [Parameter]
+    public EventCallback OnLoad { get; set; }
+
+    /// <summary>
+    /// Event callback for when the video fails to load.
+    /// </summary>
+    [Parameter]
+    public EventCallback OnError { get; set; }
+
+    /// <summary>
+    /// The frame context from the parent composition.
+    /// </summary>
+    [CascadingParameter(Name = "FrameContext")]
+    public IFrameContext? FrameContext { get; set; }
+
+    /// <summary>
+    /// The video configuration from the parent composition.
+    /// </summary>
+    [CascadingParameter(Name = "VideoConfig")]
+    public VideoConfig? VideoConfig { get; set; }
+
+    /// <summary>
+    /// Whether the video has loaded successfully.
+    /// </summary>
+    public bool IsLoaded => _isLoaded;
+
+    /// <summary>
+    /// The duration of the video in seconds.
+    /// </summary>
+    public double Duration => _duration;
+
+    protected override void OnInitialized()
+    {
+        if (FrameContext != null)
+        {
+            FrameContext.FrameChanged += OnFrameChanged;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender && _isLoaded)
+        {
+            await UpdateVideoTime();
+        }
+    }
+
+    private async void OnFrameChanged(object? sender, FrameChangedEventArgs e)
+    {
+        if (_isLoaded)
+        {
+            await InvokeAsync(UpdateVideoTime);
+        }
+    }
+
+    private async Task UpdateVideoTime()
+    {
+        if (!_isLoaded || FrameContext == null || VideoConfig == null) return;
+
+        try
+        {
+            var currentFrame = FrameContext.CurrentFrame;
+            var localFrame = Math.Max(0, currentFrame - StartFrom);
+            var endFrame = EndAt ?? (StartFrom + (int)(_duration * VideoConfig.Fps));
+            
+            // Check if video should be visible
+            if (currentFrame < StartFrom || currentFrame > endFrame)
+            {
+                await JSRuntime.InvokeVoidAsync("blazemotion.pauseVideo", videoElement);
+                return;
+            }
+
+            // Calculate the video time based on the local frame
+            var videoTime = (double)localFrame / VideoConfig.Fps;
+            
+            // Ensure we don't seek beyond the video duration
+            videoTime = Math.Min(videoTime, _duration);
+            
+            await JSRuntime.InvokeVoidAsync("blazemotion.setVideoTime", videoElement, videoTime);
+            await JSRuntime.InvokeVoidAsync("blazemotion.setVideoVolume", videoElement, Volume);
+            await JSRuntime.InvokeVoidAsync("blazemotion.setVideoPlaybackRate", videoElement, PlaybackRate);
+        }
+        catch (Exception)
+        {
+            // Ignore JS interop errors during disposal
+        }
+    }
+
+    private async Task OnVideoLoaded()
+    {
+        try
+        {
+            _duration = await JSRuntime.InvokeAsync<double>("blazemotion.getVideoDuration", videoElement);
+            _isLoaded = true;
+            
+            if (OnLoad.HasDelegate)
+            {
+                await OnLoad.InvokeAsync();
+            }
+
+            await UpdateVideoTime();
+        }
+        catch (Exception)
+        {
+            // Handle JS interop errors gracefully
+        }
+    }
+
+    private async Task OnVideoError()
+    {
+        _isLoaded = false;
+        
+        if (OnError.HasDelegate)
+        {
+            await OnError.InvokeAsync();
+        }
+    }
+
+    private Task OnTimeUpdate()
+    {
+        // Update internal state if needed
+        return Task.CompletedTask;
+    }
+
+    private string GetVideoStyle()
+    {
+        var style = $"object-fit: {ObjectFit}; object-position: {ObjectPosition};";
+        
+        if (Width.HasValue)
+            style += $" width: {Width}px;";
+        
+        if (Height.HasValue)
+            style += $" height: {Height}px;";
+        
+        if (!string.IsNullOrWhiteSpace(Style))
+            style += " " + Style;
+        
+        return style;
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        if (FrameContext != null)
+        {
+            FrameContext.FrameChanged -= OnFrameChanged;
+        }
+        return ValueTask.CompletedTask;
+    }
+}

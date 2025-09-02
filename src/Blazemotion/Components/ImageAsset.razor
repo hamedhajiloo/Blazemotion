@@ -1,0 +1,129 @@
+@using Blazemotion.Timeline
+
+<img src="@Src" 
+     alt="@Alt"
+     style="@GetImageStyle()"
+     @onload="OnImageLoaded"
+     @onerror="OnImageError" />
+
+@code {
+    /// <summary>
+    /// The source URL of the image.
+    /// </summary>
+    [Parameter, EditorRequired]
+    public string Src { get; set; } = string.Empty;
+
+    /// <summary>
+    /// The alt text for the image.
+    /// </summary>
+    [Parameter]
+    public string Alt { get; set; } = string.Empty;
+
+    /// <summary>
+    /// The width of the image. If not specified, uses natural width.
+    /// </summary>
+    [Parameter]
+    public int? Width { get; set; }
+
+    /// <summary>
+    /// The height of the image. If not specified, uses natural height.
+    /// </summary>
+    [Parameter]
+    public int? Height { get; set; }
+
+    /// <summary>
+    /// How the image should fit within its container.
+    /// </summary>
+    [Parameter]
+    public string ObjectFit { get; set; } = "contain";
+
+    /// <summary>
+    /// The position of the image within its container.
+    /// </summary>
+    [Parameter]
+    public string ObjectPosition { get; set; } = "center";
+
+    /// <summary>
+    /// Additional CSS styles.
+    /// </summary>
+    [Parameter]
+    public string? Style { get; set; }
+
+    /// <summary>
+    /// CSS class names.
+    /// </summary>
+    [Parameter]
+    public string? Class { get; set; }
+
+    /// <summary>
+    /// Whether the image should be preloaded.
+    /// </summary>
+    [Parameter]
+    public bool Preload { get; set; } = true;
+
+    /// <summary>
+    /// Event callback for when the image loads successfully.
+    /// </summary>
+    [Parameter]
+    public EventCallback OnLoad { get; set; }
+
+    /// <summary>
+    /// Event callback for when the image fails to load.
+    /// </summary>
+    [Parameter]
+    public EventCallback OnError { get; set; }
+
+    /// <summary>
+    /// The frame context from the parent composition.
+    /// </summary>
+    [CascadingParameter(Name = "FrameContext")]
+    public IFrameContext? FrameContext { get; set; }
+
+    /// <summary>
+    /// Whether the image has loaded successfully.
+    /// </summary>
+    public bool IsLoaded { get; private set; }
+
+    /// <summary>
+    /// Whether the image failed to load.
+    /// </summary>
+    public bool HasError { get; private set; }
+
+    private async Task OnImageLoaded()
+    {
+        IsLoaded = true;
+        HasError = false;
+        
+        if (OnLoad.HasDelegate)
+        {
+            await OnLoad.InvokeAsync();
+        }
+    }
+
+    private async Task OnImageError()
+    {
+        IsLoaded = false;
+        HasError = true;
+        
+        if (OnError.HasDelegate)
+        {
+            await OnError.InvokeAsync();
+        }
+    }
+
+    private string GetImageStyle()
+    {
+        var style = $"object-fit: {ObjectFit}; object-position: {ObjectPosition};";
+        
+        if (Width.HasValue)
+            style += $" width: {Width}px;";
+        
+        if (Height.HasValue)
+            style += $" height: {Height}px;";
+        
+        if (!string.IsNullOrWhiteSpace(Style))
+            style += " " + Style;
+        
+        return style;
+    }
+}

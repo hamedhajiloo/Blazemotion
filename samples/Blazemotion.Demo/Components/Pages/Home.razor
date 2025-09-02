@@ -1,0 +1,110 @@
+﻿@page "/"
+
+<PageTitle>Blazemotion Demo</PageTitle>
+
+<div class="hero-section">
+    <h1 class="display-3 mb-4">🎬 Blazemotion</h1>
+    <p class="lead mb-4">
+        Create stunning videos programmatically using Blazor components.
+        Inspired by React Remotion, built for .NET developers.
+    </p>
+    
+    <div class="row g-4 mb-5">
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h5 class="card-title">🎯 Declarative</h5>
+                    <p class="card-text">Define video compositions using familiar Blazor components and Razor syntax.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h5 class="card-title">⚡ Performant</h5>
+                    <p class="card-text">Leverage C# and .NET performance for complex animations and data processing.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4">
+            <div class="card h-100">
+                <div class="card-body">
+                    <h5 class="card-title">🔧 Flexible</h5>
+                    <p class="card-text">Render on server with FFmpeg or in browser with WebCodecs API.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="demo-gallery">
+        <h2 class="mb-4">Example Compositions</h2>
+        
+        <div class="row g-4">
+            <div class="col-lg-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">Title Card Animation</h5>
+                    </div>
+                    <div class="card-body">
+                        <p class="card-text">A simple title card with fade-in animation and smooth text transitions.</p>
+                        <a href="/compositions/title-card" class="btn btn-primary">View Demo</a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">Kinetic Typography</h5>
+                    </div>
+                    <div class="card-body">
+                        <p class="card-text">Dynamic text animations with easing functions and spring physics.</p>
+                        <a href="/compositions/kinetic-text" class="btn btn-primary">View Demo</a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">Data Visualization</h5>
+                    </div>
+                    <div class="card-body">
+                        <p class="card-text">Animated charts and graphs with real-time data updates.</p>
+                        <a href="/compositions/data-viz" class="btn btn-primary">View Demo</a>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="col-lg-6">
+                <div class="card">
+                    <div class="card-header">
+                        <h5 class="mb-0">Asset Showcase</h5>
+                    </div>
+                    <div class="card-body">
+                        <p class="card-text">Demonstrating image, video, and audio asset integration.</p>
+                        <a href="/compositions/assets" class="btn btn-primary">View Demo</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .hero-section {
+        padding: 2rem 0;
+    }
+    
+    .demo-gallery {
+        margin-top: 3rem;
+    }
+    
+    .card {
+        transition: transform 0.2s ease-in-out;
+    }
+    
+    .card:hover {
+        transform: translateY(-2px);
+    }
+</style>

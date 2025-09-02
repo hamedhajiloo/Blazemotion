@@ -1,0 +1,379 @@
+@using Blazemotion.Timeline
+@using Blazemotion.Internals
+@using Microsoft.JSInterop
+@using System.Timers
+@implements IAsyncDisposable
+@inject IJSRuntime JSRuntime
+
+<div class="blazemotion-player" style="@GetPlayerStyle()">
+    <!-- Composition Display -->
+    <div class="blazemotion-player-viewport" style="@GetViewportStyle()">
+        @if (CurrentComposition != null)
+        {
+            @CurrentComposition.ChildContent
+        }
+        else if (!string.IsNullOrEmpty(CompositionName) && CompositionContent != null)
+        {
+            <Composition Name="@CompositionName" 
+                        Width="@Width" 
+                        Height="@Height" 
+                        Fps="@Fps" 
+                        DurationInFrames="@DurationInFrames"
+                        @ref="CurrentComposition">
+                @CompositionContent
+            </Composition>
+        }
+    </div>
+
+    <!-- Controls -->
+    @if (ShowControls)
+    {
+        <div class="blazemotion-player-controls" style="@GetControlsStyle()">
+            <!-- Playback Controls -->
+            <div class="blazemotion-player-buttons">
+                <button @onclick="StepBackward" title="Previous Frame" class="blazemotion-btn">⏮</button>
+                <button @onclick="TogglePlayPause" title="@(IsPlaying ? "Pause" : "Play")" class="blazemotion-btn blazemotion-btn-primary">
+                    @(IsPlaying ? "⏸" : "▶")
+                </button>
+                <button @onclick="StepForward" title="Next Frame" class="blazemotion-btn">⏭</button>
+            </div>
+
+            <!-- Timeline Scrubber -->
+            <div class="blazemotion-player-timeline">
+                <input type="range" 
+                       min="0" 
+                       max="@(DurationInFrames - 1)" 
+                       @bind="CurrentFrame" 
+                       @bind:event="oninput"
+                       @onchange="OnScrubberChange"
+                       class="blazemotion-scrubber" 
+                       style="width: 100%;" />
+            </div>
+
+            <!-- Frame Info -->
+            <div class="blazemotion-player-info">
+                <span class="blazemotion-frame-display">@CurrentFrame / @(DurationInFrames - 1)</span>
+                <span class="blazemotion-time-display">@GetTimeDisplay()</span>
+            </div>
+
+            <!-- Additional Controls -->
+            <div class="blazemotion-player-options">
+                <label>
+                    Speed:
+                    <select @bind="PlaybackRate" class="blazemotion-select">
+                        <option value="0.25">0.25x</option>
+                        <option value="0.5">0.5x</option>
+                        <option value="1">1x</option>
+                        <option value="1.5">1.5x</option>
+                        <option value="2">2x</option>
+                    </select>
+                </label>
+                
+                <label>
+                    <input type="checkbox" @bind="Loop" /> Loop
+                </label>
+                
+                @if (ShowResolutionSelector)
+                {
+                    <label>
+                        Resolution:
+                        <select @bind="PreviewScale" class="blazemotion-select">
+                            <option value="0.25">25%</option>
+                            <option value="0.5">50%</option>
+                            <option value="0.75">75%</option>
+                            <option value="1">100%</option>
+                        </select>
+                    </label>
+                }
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    private System.Timers.Timer? _playbackTimer;
+    private Composition? _currentComposition;
+    private int _currentFrame = 0;
+    private bool _isPlaying = false;
+    private double _playbackRate = 1.0;
+    private double _previewScale = 1.0;
+
+    /// <summary>
+    /// The name of the composition to play.
+    /// </summary>
+    [Parameter]
+    public string? CompositionName { get; set; }
+
+    /// <summary>
+    /// Direct composition content to render.
+    /// </summary>
+    [Parameter]
+    public RenderFragment? CompositionContent { get; set; }
+
+    /// <summary>
+    /// The width of the composition.
+    /// </summary>
+    [Parameter]
+    public int Width { get; set; } = 1920;
+
+    /// <summary>
+    /// The height of the composition.
+    /// </summary>
+    [Parameter]
+    public int Height { get; set; } = 1080;
+
+    /// <summary>
+    /// The frames per second.
+    /// </summary>
+    [Parameter]
+    public int Fps { get; set; } = 30;
+
+    /// <summary>
+    /// The duration in frames.
+    /// </summary>
+    [Parameter]
+    public int DurationInFrames { get; set; } = 30;
+
+    /// <summary>
+    /// Whether to show playback controls.
+    /// </summary>
+    [Parameter]
+    public bool ShowControls { get; set; } = true;
+
+    /// <summary>
+    /// Whether to show the resolution selector.
+    /// </summary>
+    [Parameter]
+    public bool ShowResolutionSelector { get; set; } = true;
+
+    /// <summary>
+    /// Whether to loop playback.
+    /// </summary>
+    [Parameter]
+    public bool Loop { get; set; } = false;
+
+    /// <summary>
+    /// Whether playback is currently active.
+    /// </summary>
+    public bool IsPlaying => _isPlaying;
+
+    /// <summary>
+    /// The current frame being displayed.
+    /// </summary>
+    public int CurrentFrame
+    {
+        get => _currentFrame;
+        set
+        {
+            var clampedFrame = Math.Clamp(value, 0, DurationInFrames - 1);
+            if (_currentFrame != clampedFrame)
+            {
+                _currentFrame = clampedFrame;
+                UpdateCompositionFrame();
+                StateHasChanged();
+            }
+        }
+    }
+
+    /// <summary>
+    /// The playback rate (speed multiplier).
+    /// </summary>
+    public double PlaybackRate
+    {
+        get => _playbackRate;
+        set
+        {
+            _playbackRate = Math.Max(0.1, value);
+            UpdateTimerInterval();
+        }
+    }
+
+    /// <summary>
+    /// The preview scale (for performance).
+    /// </summary>
+    public double PreviewScale
+    {
+        get => _previewScale;
+        set
+        {
+            _previewScale = Math.Clamp(value, 0.1, 2.0);
+            StateHasChanged();
+        }
+    }
+
+    /// <summary>
+    /// Reference to the current composition component.
+    /// </summary>
+    public Composition? CurrentComposition
+    {
+        get => _currentComposition;
+        private set
+        {
+            _currentComposition = value;
+            UpdateCompositionFrame();
+        }
+    }
+
+    protected override void OnInitialized()
+    {
+        _playbackTimer = new System.Timers.Timer();
+        _playbackTimer.Elapsed += OnTimerElapsed;
+        UpdateTimerInterval();
+    }
+
+    protected override void OnParametersSet()
+    {
+        // Ensure current frame is within bounds
+        CurrentFrame = Math.Clamp(_currentFrame, 0, DurationInFrames - 1);
+    }
+
+    private void UpdateTimerInterval()
+    {
+        if (_playbackTimer != null)
+        {
+            _playbackTimer.Interval = 1000.0 / (Fps * PlaybackRate);
+        }
+    }
+
+    private async void OnTimerElapsed(object? sender, ElapsedEventArgs e)
+    {
+        if (_isPlaying)
+        {
+            await InvokeAsync(() =>
+            {
+                var nextFrame = _currentFrame + 1;
+                
+                if (nextFrame >= DurationInFrames)
+                {
+                    if (Loop)
+                    {
+                        CurrentFrame = 0;
+                    }
+                    else
+                    {
+                        Pause();
+                        return;
+                    }
+                }
+                else
+                {
+                    CurrentFrame = nextFrame;
+                }
+            });
+        }
+    }
+
+    private void UpdateCompositionFrame()
+    {
+        _currentComposition?.SetFrame(_currentFrame);
+    }
+
+    /// <summary>
+    /// Starts playback.
+    /// </summary>
+    public void Play()
+    {
+        _isPlaying = true;
+        _playbackTimer?.Start();
+        StateHasChanged();
+    }
+
+    /// <summary>
+    /// Pauses playback.
+    /// </summary>
+    public void Pause()
+    {
+        _isPlaying = false;
+        _playbackTimer?.Stop();
+        StateHasChanged();
+    }
+
+    /// <summary>
+    /// Toggles play/pause state.
+    /// </summary>
+    public void TogglePlayPause()
+    {
+        if (_isPlaying)
+            Pause();
+        else
+            Play();
+    }
+
+    /// <summary>
+    /// Steps to the next frame.
+    /// </summary>
+    public void StepForward()
+    {
+        CurrentFrame = Math.Min(_currentFrame + 1, DurationInFrames - 1);
+    }
+
+    /// <summary>
+    /// Steps to the previous frame.
+    /// </summary>
+    public void StepBackward()
+    {
+        CurrentFrame = Math.Max(_currentFrame - 1, 0);
+    }
+
+    /// <summary>
+    /// Seeks to a specific frame.
+    /// </summary>
+    /// <param name="frame">The frame to seek to.</param>
+    public void SeekToFrame(int frame)
+    {
+        CurrentFrame = frame;
+    }
+
+    /// <summary>
+    /// Seeks to a specific time.
+    /// </summary>
+    /// <param name="time">The time to seek to.</param>
+    public void SeekToTime(TimeSpan time)
+    {
+        var frame = (int)(time.TotalSeconds * Fps);
+        SeekToFrame(frame);
+    }
+
+    private void OnScrubberChange()
+    {
+        UpdateCompositionFrame();
+    }
+
+    private string GetTimeDisplay()
+    {
+        var currentTime = TimeSpan.FromSeconds((double)_currentFrame / Fps);
+        var totalTime = TimeSpan.FromSeconds((double)(DurationInFrames - 1) / Fps);
+        
+        return $"{currentTime:mm\\:ss\\.ff} / {totalTime:mm\\:ss\\.ff}";
+    }
+
+    private string GetPlayerStyle()
+    {
+        return "display: flex; flex-direction: column; background: #000; border-radius: 4px; overflow: hidden;";
+    }
+
+    private string GetViewportStyle()
+    {
+        var scaledWidth = (int)(Width * PreviewScale);
+        var scaledHeight = (int)(Height * PreviewScale);
+        
+        return $"width: {scaledWidth}px; height: {scaledHeight}px; " +
+               $"transform-origin: top left; transform: scale({PreviewScale}); " +
+               "background: #000; position: relative; overflow: hidden;";
+    }
+
+    private string GetControlsStyle()
+    {
+        return "padding: 12px; background: #1a1a1a; display: flex; flex-direction: column; gap: 8px; color: white;";
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        if (_playbackTimer != null)
+        {
+            _playbackTimer.Stop();
+            _playbackTimer.Dispose();
+        }
+        return ValueTask.CompletedTask;
+    }
+}
